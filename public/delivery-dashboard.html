@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Boy Dashboard - Fuel Delivery</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f8;
+        }
+
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+        }
+
+        .sidebar h2 {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            margin: 5px 0;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .nav-item:hover {
+            background: #34495e;
+        }
+
+        .nav-item.active {
+            background: #3498db;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .order-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            position: relative;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .order-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .order-info {
+            background: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .order-info h4 {
+            margin: 0 0 5px 0;
+            color: #2c3e50;
+        }
+
+        .order-info p {
+            margin: 0;
+            color: #666;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .action-buttons button {
+            flex: 1;
+        }
+
+        .action-buttons button.accept {
+            background: #2ecc71;
+        }
+
+        .action-buttons button.reject {
+            background: #e74c3c;
+        }
+
+        .action-buttons button.deliver {
+            background: #3498db;
+        }
+
+        .order-status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .status-pending { background: #ffeeba; color: #856404; }
+        .status-accepted { background: #b8daff; color: #004085; }
+        .status-in-progress { background: #c3e6cb; color: #155724; }
+        .status-delivered { background: #d4edda; color: #155724; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="sidebar">
+            <h2>Delivery Boy Dashboard</h2>
+            <div class="nav-item active" onclick="showSection('assigned-orders')">Assigned Orders</div>
+            <div class="nav-item" onclick="showSection('profile')">Profile</div>
+            <div class="nav-item" onclick="logout()">Logout</div>
+        </div>
+
+        <div class="main-content">
+            <!-- Assigned Orders Section -->
+            <div id="assigned-orders" class="section">
+                <div class="card">
+                    <h2>Assigned Orders</h2>
+                    <div id="assignedOrdersList">
+                        <!-- Assigned orders will be populated here -->
+                        <p>Loading assigned orders...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Section -->
+            <div id="profile" class="section" style="display: none;">
+                <div class="card">
+                    <h2>Profile Information</h2>
+                    <form id="deliveryProfileForm">
+                        <div class="form-group">
+                            <label for="deliveryName">Full Name</label>
+                            <input type="text" id="deliveryName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="deliveryEmail">Email</label>
+                            <input type="email" id="deliveryEmail" required readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="deliveryPhone">Phone Number</label>
+                            <input type="tel" id="deliveryPhone" required>
+                        </div>
+                        <button type="submit">Update Profile</button>
+                        <div class="success-message" id="deliveryProfileSuccess"></div>
+                        <div class="error-message" id="deliveryProfileError"></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Show selected section
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.style.display = 'none';
+            });
+            document.getElementById(sectionId).style.display = 'block';
+            
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            if (sectionId === 'assigned-orders') {
+                loadAssignedOrders();
+            } else if (sectionId === 'profile') {
+                loadDeliveryProfile();
+            }
+        }
+
+        // Load assigned orders for the delivery boy
+        async function loadAssignedOrders() {
+            const ordersList = document.getElementById('assignedOrdersList');
+            ordersList.innerHTML = '<p>Loading assigned orders...</p>';
+
+            try {
+                const response = await fetch('/api/delivery-boy/get-orders');
+                const data = await response.json();
+
+                ordersList.innerHTML = ''; // Clear loading message
+
+                if (data.success && data.orders.length > 0) {
+                    data.orders.forEach(order => {
+                        const orderCard = document.createElement('div');
+                        orderCard.className = 'order-card';
+                        
+                        // Add notification badge for new orders
+                        const isNewOrder = order.status === 'accepted' || order.status === 'in-progress';
+                        const notificationBadge = isNewOrder ? 
+                            `<div class="notification-badge">New Assignment</div>` : '';
+
+                        orderCard.innerHTML = `
+                            ${notificationBadge}
+                            <h3>Order #${order.id}</h3>
+                            
+                            <div class="order-info">
+                                <h4>Station Details</h4>
+                                <p><strong>Station Name:</strong> ${order.station_name}</p>
+                                <p><strong>Station Address:</strong> ${order.station_address || 'N/A'}</p>
+                            </div>
+
+                            <div class="order-info">
+                                <h4>Customer Details</h4>
+                                <p><strong>Customer Name:</strong> ${order.customer_name}</p>
+                                <p><strong>Delivery Address:</strong> ${order.delivery_address}</p>
+                                <p><strong>Contact:</strong> ${order.customer_phone || 'N/A'}</p>
+                            </div>
+
+                            <div class="order-info">
+                                <h4>Order Details</h4>
+                                <p><strong>Fuel Type:</strong> ${order.fuel_type}</p>
+                                <p><strong>Quantity:</strong> ${order.quantity} ${order.fuel_type === 'cng' ? 'Kg' : 'L'}</p>
+                                <p><strong>Total Amount:</strong> ₹${order.total_amount}</p>
+                                <p><strong>Order Date:</strong> ${new Date(order.created_at).toLocaleString()}</p>
+                            </div>
+
+                            <div class="order-status status-${order.status}">
+                                ${order.status.replace('_', ' ').toUpperCase()}
+                            </div>
+
+                            <div class="action-buttons">
+                                ${order.status === 'accepted' ? `
+                                    <button class="accept" onclick="acceptDeliveryOrder(${order.id})">Accept Order</button>
+                                ` : ''}
+                                ${order.status === 'in-progress' ? `
+                                    <button class="deliver" onclick="updateOrderState(${order.id}, 'delivered')">Mark as Delivered</button>
+                                ` : ''}
+                            </div>
+                        `;
+                        ordersList.appendChild(orderCard);
+                    });
+                } else {
+                    ordersList.innerHTML = '<p>No assigned orders found.</p>';
+                }
+            } catch (error) {
+                console.error('Error loading assigned orders:', error);
+                ordersList.innerHTML = '<p>Error loading assigned orders.</p>';
+            }
+        }
+
+        // Add auto-refresh functionality
+        setInterval(loadAssignedOrders, 30000); // Refresh every 30 seconds
+
+        // Delivery boy accepts order
+        async function acceptDeliveryOrder(orderId) {
+            if (confirm('Are you sure you want to accept this order?')) {
+                try {
+                    const response = await fetch('/api/delivery-boy/accept-order', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ orderId })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        alert(data.message);
+                        loadAssignedOrders(); // Refresh the list
+                    } else {
+                        alert(data.message);
+                    }
+                } catch (error) {
+                    console.error('Error accepting order:', error);
+                    alert('An error occurred while accepting the order.');
+                }
+            }
+        }
+
+        // Function to update order status (for delivery boy)
+        async function updateOrderState(orderId, newStatus) {
+             if (confirm(`Are you sure you want to mark order #${orderId} as ${newStatus}?`)) {
+                try {
+                    const response = await fetch('/api/delivery-boy/update-order-status', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ orderId, status: newStatus })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        alert(data.message);
+                        loadAssignedOrders(); // Refresh the list
+                    } else {
+                        alert(data.message);
+                    }
+                } catch (error) {
+                    console.error('Error updating order status:', error);
+                    alert('An error occurred while updating the order status.');
+                }
+            }
+        }
+
+        // Logout function
+        async function logout() {
+            try {
+                const response = await fetch('/logout', {
+                    method: 'POST',
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Redirect to login page after successful logout
+                    window.location.href = '/';
+                } else {
+                    alert('Logout failed: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error during logout:', error);
+                alert('An error occurred during logout.');
+            }
+        }
+
+        // Load delivery boy profile
+        async function loadDeliveryProfile() {
+            const profileSuccess = document.getElementById('deliveryProfileSuccess');
+            const profileError = document.getElementById('deliveryProfileError');
+            profileSuccess.style.display = 'none';
+            profileError.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/delivery-boy/profile');
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('deliveryName').value = data.profile.name;
+                    document.getElementById('deliveryEmail').value = data.profile.email;
+                    document.getElementById('deliveryPhone').value = data.profile.phone;
+                } else {
+                    console.error('Failed to load delivery profile:', data.message);
+                    profileError.textContent = data.message;
+                    profileError.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading delivery profile:', error);
+                profileError.textContent = 'An error occurred while loading profile.';
+                profileError.style.display = 'block';
+            }
+        }
+
+        // Handle delivery boy profile update
+        document.getElementById('deliveryProfileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('deliveryName').value,
+                phone: document.getElementById('deliveryPhone').value
+                // Email is read-only
+            };
+
+            const profileSuccess = document.getElementById('deliveryProfileSuccess');
+            const profileError = document.getElementById('deliveryProfileError');
+            profileSuccess.style.display = 'none';
+            profileError.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/delivery-boy/update-profile', {
+                    method: 'PUT', // Using PUT for updates
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    profileSuccess.textContent = data.message;
+                    profileSuccess.style.display = 'block';
+                } else {
+                    profileError.textContent = data.message;
+                    profileError.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error updating delivery boy profile:', error);
+                profileError.textContent = 'An error occurred while updating profile. Please try again.';
+                profileError.style.display = 'block';
+            }
+        });
+
+        // Initial load
+        showSection('assigned-orders');
+
+        // TODO: Implement functions to fetch and display profile info and mark order as delivered
+
+    </script>
+</body>
+</html> 
