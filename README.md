@@ -34,13 +34,19 @@ FuelExpress is a web-based fuel delivery system designed to help users who run o
 4. A fuel delivery request is generated and processed.
 5. User receives delivery status updates.
 
-   ## Project Screenshots
+## Project Screenshots
 
 ### Home Page
-![Home Page](Home page.jpeg)
+![Home Page](Home%20page.jpeg)
 
 ### Login Page
-![Login Page](Login page.jpeg)
+![Login Page](Login%20page.jpeg)
 
-### Order details Page
-![Order details Page](Order details.jpeg)
+### Fuel Delivery Assignment
+![Fuel Delivery](Fuel%20Delivery%20assignment.jpeg)
+
+### Order Details
+![Order Details](Order%20details.jpeg)
+
+### Order History
+![Order History](Order%20history.jpeg)
